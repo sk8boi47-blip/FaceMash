@@ -11,7 +11,9 @@ const myImages = [
     `${IMAGE_FOLDER}/image1.jpg`,
     `${IMAGE_FOLDER}/image2.jpg`,
     `${IMAGE_FOLDER}/image3.jpg`,
-    `${IMAGE_FOLDER}/image4.jpg`
+    `${IMAGE_FOLDER}/image4.jpg`,
+    `${IMAGE_FOLDER}/image5.jpg`,
+    `${IMAGE_FOLDER}/image6.jpg`
 ];
 
 let lastPair = null;
