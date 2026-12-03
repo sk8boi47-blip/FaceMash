@@ -2,7 +2,7 @@
 const GITHUB_USER   = "sk8boi47-blip";   // <-- Change this
 const GITHUB_REPO   = "FaceMash";       // <-- Change this
 const GITHUB_BRANCH = "main";            // "main" or "master"
-const IMAGE_FOLDER  = "images";          // Folder in your repo
+const IMAGE_FOLDER  = "image";          // Folder in your repo
 // ==========================================
 
 const box1 = document.getElementById("box1");
