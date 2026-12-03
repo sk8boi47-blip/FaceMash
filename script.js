@@ -1,41 +1,25 @@
 // ================= CONFIG =================
-const GITHUB_USER   = "sk8boi47-blip";   // <-- Change this
-const GITHUB_REPO   = "FaceMash";       // <-- Change this
-const GITHUB_BRANCH = "main";            // "main" or "master"
-const IMAGE_FOLDER  = "image";          // Folder in your repo
+const IMAGE_FOLDER = "image"; // Your folder name
 // ==========================================
 
 const box1 = document.getElementById("box1");
 const box2 = document.getElementById("box2");
 const hint = document.getElementById("hint");
 
-let cachedImages = null;
+// We are hardcoding your images here. No API needed!
+const myImages = [
+    `${IMAGE_FOLDER}/image1.jpg`,
+    `${IMAGE_FOLDER}/image2.jpg`,
+    `${IMAGE_FOLDER}/image3.jpg`,
+    `${IMAGE_FOLDER}/image4.jpg`
+];
+
 let lastPair = null;
 let loading = false;
 
+// This replaces the API fetch and just returns your list
 async function fetchImages() {
-    if (cachedImages) return cachedImages;
-
-    const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${IMAGE_FOLDER}?ref=${GITHUB_BRANCH}`;
-    const res = await fetch(url);
-
-    if (!res.ok) {
-        throw new Error(`GitHub API error ${res.status}. Check username/repo/branch/folder.`);
-    }
-
-    const files = await res.json();
-    const imageExt = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
-
-    const images = files
-        .filter(f => f.type === "file" && imageExt.test(f.name))
-        .map(f => `${IMAGE_FOLDER}/${encodeURIComponent(f.name)}`);
-
-    if (images.length < 2) {
-        throw new Error(`Need at least 2 images in "${IMAGE_FOLDER}/"`);
-    }
-
-    cachedImages = images;
-    return images;
+    return myImages;
 }
 
 function pickTwoDistinct(arr) {
@@ -67,7 +51,6 @@ async function showNewPair() {
         const images = await fetchImages();
 
         let pair = pickTwoDistinct(images);
-        // avoid immediately repeating the same two (in any order)
         let attempts = 0;
         while (lastPair && images.length > 2 && samePair(pair, lastPair) && attempts < 30) {
             pair = pickTwoDistinct(images);
@@ -80,7 +63,7 @@ async function showNewPair() {
         hint.textContent = "Click the one you think looks better";
     } catch (err) {
         console.error(err);
-        hint.textContent = "Error: " + err.message;
+        hint.textContent = "Error loading images";
         box1.textContent = "?";
         box2.textContent = "?";
     } finally {
