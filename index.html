@@ -8,14 +8,13 @@
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background-color: #0a1a3a; /* dark blue */
-            color: #ffd700; /* gold */
+            background-color: #0a1a3a;
+            color: #ffd700;
             text-align: center;
         }
 
-        /* Masthead */
         header {
-            background-color: #00205b; /* deep blue */
+            background-color: #00205b;
             padding: 30px 0;
             border-bottom: 4px solid #ffd700;
         }
@@ -27,7 +26,6 @@
             color: #ffd700;
         }
 
-        /* Main content */
         main {
             padding: 50px 20px;
         }
@@ -44,6 +42,7 @@
         .image-box {
             width: 300px;
             height: 300px;
+            max-width: 90vw;
             background-color: #1a2a5a;
             border: 3px solid #ffd700;
             display: flex;
@@ -53,13 +52,17 @@
             font-size: 1.2rem;
             overflow: hidden;
             cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
             user-select: none;
         }
 
         .image-box:hover {
             transform: scale(1.03);
             box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .image-box.flash {
+            opacity: 0.35;
         }
 
         .image-box img {
@@ -90,23 +93,19 @@
 </head>
 <body>
 
-    <!-- Masthead -->
     <header>
         <h1>EXAMPLE</h1>
     </header>
 
-    <!-- Main section -->
     <main>
         <div class="versus">
-            <div class="image-box" id="box1" role="button" tabindex="0">Click me</div>
-
+            <div class="image-box" id="box1" role="button" tabindex="0">Loading…</div>
             <div class="vs">V.S</div>
-
-            <div class="image-box" id="box2" role="button" tabindex="0">Click me</div>
+            <div class="image-box" id="box2" role="button" tabindex="0">Loading…</div>
         </div>
 
         <div class="under-text">Example</div>
-        <div class="hint" id="hint">Click either image to roll two random ones</div>
+        <div class="hint" id="hint">Loading images…</div>
     </main>
 
     <script>
@@ -122,7 +121,8 @@
         const box2 = document.getElementById("box2");
         const hint = document.getElementById("hint");
 
-        let cachedImages = null;   // list of image paths (cached after first fetch)
+        let cachedImages = null;
+        let lastPair = null;
         let loading = false;
 
         async function fetchImages() {
@@ -153,8 +153,13 @@
         function pickTwoDistinct(arr) {
             const i = Math.floor(Math.random() * arr.length);
             let j = Math.floor(Math.random() * (arr.length - 1));
-            if (j >= i) j++; // guarantees j !== i
+            if (j >= i) j++;
             return [arr[i], arr[j]];
+        }
+
+        function samePair(a, b) {
+            return (a[0] === b[0] && a[1] === b[1]) ||
+                   (a[0] === b[1] && a[1] === b[0]);
         }
 
         function setImage(box, src) {
@@ -165,34 +170,57 @@
             box.appendChild(img);
         }
 
-        async function roll() {
+        async function showNewPair() {
             if (loading) return;
             loading = true;
             hint.textContent = "Loading…";
+
             try {
                 const images = await fetchImages();
-                const [a, b] = pickTwoDistinct(images);
-                setImage(box1, a);
-                setImage(box2, b);
-                hint.textContent = "Click again to re-roll";
+
+                let pair = pickTwoDistinct(images);
+                // avoid immediately repeating the same two (in any order)
+                let attempts = 0;
+                while (lastPair && images.length > 2 && samePair(pair, lastPair) && attempts < 30) {
+                    pair = pickTwoDistinct(images);
+                    attempts++;
+                }
+
+                lastPair = pair;
+                setImage(box1, pair[0]);
+                setImage(box2, pair[1]);
+                hint.textContent = "Click the one you think looks better";
             } catch (err) {
                 console.error(err);
                 hint.textContent = "Error: " + err.message;
+                box1.textContent = "?";
+                box2.textContent = "?";
             } finally {
                 loading = false;
             }
         }
 
-        // Click handlers (either box triggers the roll)
+        function chooseAndReroll(clickedBox) {
+            if (loading) return;
+            clickedBox.classList.add("flash");
+            setTimeout(() => {
+                clickedBox.classList.remove("flash");
+                showNewPair();
+            }, 150);
+        }
+
         [box1, box2].forEach(box => {
-            box.addEventListener("click", roll);
+            box.addEventListener("click", () => chooseAndReroll(box));
             box.addEventListener("keydown", e => {
                 if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    roll();
+                    chooseAndReroll(box);
                 }
             });
         });
+
+        // Auto-show on page load
+        showNewPair();
     })();
     </script>
 
