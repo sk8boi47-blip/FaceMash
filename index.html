@@ -38,24 +38,35 @@
             align-items: center;
             gap: 40px;
             margin-bottom: 30px;
+            flex-wrap: wrap;
         }
 
-        /* Updated to hold images properly */
         .image-box {
-            width: 250px;
-            height: 250px;
+            width: 300px;
+            height: 300px;
+            background-color: #1a2a5a;
             border: 3px solid #ffd700;
-            overflow: hidden; /* Ensures the image doesn't spill out of the border */
             display: flex;
             align-items: center;
             justify-content: center;
+            color: #ffd700;
+            font-size: 1.2rem;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
         }
 
-        /* Makes sure your images fit perfectly inside the boxes */
+        .image-box:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
         .image-box img {
             width: 100%;
             height: 100%;
-            object-fit: cover; /* Keeps the image from stretching weirdly */
+            object-fit: cover;
+            display: block;
         }
 
         .vs {
@@ -69,6 +80,12 @@
             color: #ffd700;
             margin-top: 10px;
         }
+
+        .hint {
+            font-size: 1rem;
+            opacity: 0.75;
+            margin-top: 12px;
+        }
     </style>
 </head>
 <body>
@@ -81,21 +98,103 @@
     <!-- Main section -->
     <main>
         <div class="versus">
-            <!-- You can edit the src="" below to change the image -->
-            <div class="image-box">
-                <img src="image1.jpg" alt="Sunset Couple"> 
-            </div>
-            
+            <div class="image-box" id="box1" role="button" tabindex="0">Click me</div>
+
             <div class="vs">V.S</div>
-            
-            <!-- You can edit the src="" below to change the image -->
-            <div class="image-box">
-                <img src="image2.jpg" alt="Faces Profile">
-            </div>
+
+            <div class="image-box" id="box2" role="button" tabindex="0">Click me</div>
         </div>
 
         <div class="under-text">Example</div>
+        <div class="hint" id="hint">Click either image to roll two random ones</div>
     </main>
+
+    <script>
+    (function () {
+        // ================= CONFIG =================
+        const GITHUB_USER   = "YOUR_USERNAME";   // <-- change
+        const GITHUB_REPO   = "YOUR_REPO";       // <-- change
+        const GITHUB_BRANCH = "main";            // "main" or "master"
+        const IMAGE_FOLDER  = "images";          // folder in your repo
+        // ==========================================
+
+        const box1 = document.getElementById("box1");
+        const box2 = document.getElementById("box2");
+        const hint = document.getElementById("hint");
+
+        let cachedImages = null;   // list of image paths (cached after first fetch)
+        let loading = false;
+
+        async function fetchImages() {
+            if (cachedImages) return cachedImages;
+
+            const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${IMAGE_FOLDER}?ref=${GITHUB_BRANCH}`;
+            const res = await fetch(url);
+
+            if (!res.ok) {
+                throw new Error(`GitHub API error ${res.status}. Check username/repo/branch/folder.`);
+            }
+
+            const files = await res.json();
+            const imageExt = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
+
+            const images = files
+                .filter(f => f.type === "file" && imageExt.test(f.name))
+                .map(f => `${IMAGE_FOLDER}/${encodeURIComponent(f.name)}`);
+
+            if (images.length < 2) {
+                throw new Error(`Need at least 2 images in "${IMAGE_FOLDER}/"`);
+            }
+
+            cachedImages = images;
+            return images;
+        }
+
+        function pickTwoDistinct(arr) {
+            const i = Math.floor(Math.random() * arr.length);
+            let j = Math.floor(Math.random() * (arr.length - 1));
+            if (j >= i) j++; // guarantees j !== i
+            return [arr[i], arr[j]];
+        }
+
+        function setImage(box, src) {
+            box.innerHTML = "";
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = "Random image";
+            box.appendChild(img);
+        }
+
+        async function roll() {
+            if (loading) return;
+            loading = true;
+            hint.textContent = "Loading…";
+            try {
+                const images = await fetchImages();
+                const [a, b] = pickTwoDistinct(images);
+                setImage(box1, a);
+                setImage(box2, b);
+                hint.textContent = "Click again to re-roll";
+            } catch (err) {
+                console.error(err);
+                hint.textContent = "Error: " + err.message;
+            } finally {
+                loading = false;
+            }
+        }
+
+        // Click handlers (either box triggers the roll)
+        [box1, box2].forEach(box => {
+            box.addEventListener("click", roll);
+            box.addEventListener("keydown", e => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    roll();
+                }
+            });
+        });
+    })();
+    </script>
 
 </body>
 </html>
